@@ -73,7 +73,7 @@ export default function Listings() {
     }
   }
 
-  const city = filters.city || listings[0]?.city || ''
+  const city = filters.city
   const hasFilters = Object.values(filters).some(v => v !== '')
 
   return (
