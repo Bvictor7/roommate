@@ -1,24 +1,16 @@
 import { useEffect, useRef } from 'react'
 
-// Coordonnées par défaut selon la ville
-const CITY_COORDS = {
-  'Lyon': [45.7640, 4.8357],
-  'Paris': [48.8566, 2.3522],
-  'Toulouse': [43.6047, 1.4442],
-  'Marseille': [43.2965, 5.3698],
-  'Bordeaux': [44.8378, -0.5792],
-  'Nantes': [47.2184, -1.5536],
-  'Lille': [50.6292, 3.0573],
-  'Strasbourg': [48.5734, 7.7521],
-}
 const FRANCE_CENTER = [46.2276, 2.2137]
+const FRANCE_ZOOM = 6
 
 // Les popups Leaflet sont rendues en HTML : on échappe les données saisies par les utilisateurs
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]))
 
-export default function ListingsMap({ listings = [], city = 'Lyon' }) {
+const hasCoords = (l) => typeof l.latitude === 'number' && typeof l.longitude === 'number'
+
+export default function ListingsMap({ listings = [] }) {
   const mapRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const markersLayerRef = useRef(null)
@@ -30,11 +22,10 @@ export default function ListingsMap({ listings = [], city = 'Lyon' }) {
 
     const map = L.map(mapRef.current, {
       center: FRANCE_CENTER,
-      zoom: 13,
+      zoom: FRANCE_ZOOM,
       zoomControl: true,
     })
 
-    // Tuiles style vintage OpenStreetMap contributors
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://openstreetmap.org/copyright/">OpenStreetMap contributors</a>',
       maxZoom: 18,
@@ -50,7 +41,7 @@ export default function ListingsMap({ listings = [], city = 'Lyon' }) {
     }
   }, [])
 
-  // Markers : mis à jour à chaque changement d'annonces ou de ville
+  // Markers : un par annonce, à la position géocodée de sa commune
   useEffect(() => {
     const L = window.L
     const map = mapInstanceRef.current
@@ -58,42 +49,26 @@ export default function ListingsMap({ listings = [], city = 'Lyon' }) {
     if (!L || !map || !layer) return
 
     layer.clearLayers()
-    const defaultCoords = CITY_COORDS[city] || FRANCE_CENTER
+    const located = listings.filter(hasCoords)
 
-    if (listings.length === 0) {
-      // Icône custom style ticket
-      const customIcon = L.divIcon({
-        className: '',
-        html: `<div style="
-          background: #B4472C;
-          color: #F9F5EC;
-          font-family: 'DotGothic16', monospace;
-          font-size: 12px;
-          font-weight: bold;
-          padding: 4px 8px;
-          border: 2px solid #2A2723;
-          white-space: nowrap;
-          position: relative;
-          transform: rotate(-1deg);
-          box-shadow: 2px 2px 0 #2A2723;
-        ">📍</div>`,
-        iconSize: [30, 30],
-        iconAnchor: [15, 30],
-      })
-
-      // Marker de démo si pas d'annonces
-      L.marker(defaultCoords, { icon: customIcon })
-        .addTo(layer)
-        .bindPopup('Votre ville')
-      map.setView(defaultCoords, 13)
+    if (located.length === 0) {
+      map.setView(FRANCE_CENTER, FRANCE_ZOOM)
       return
     }
 
-    listings.forEach((listing, i) => {
-      // Coordonnées approximatives basées sur la ville
-      const baseCoords = CITY_COORDS[listing.city] || defaultCoords
-      const lat = baseCoords[0] + (Math.random() - 0.5) * 0.02
-      const lng = baseCoords[1] + (Math.random() - 0.5) * 0.02
+    // Plusieurs annonces d'une même commune ont les mêmes coordonnées :
+    // on décale légèrement les suivantes (de façon stable) pour qu'elles restent cliquables
+    const seen = new Map()
+
+    located.forEach((listing, i) => {
+      const key = `${listing.latitude},${listing.longitude}`
+      const n = seen.get(key) ?? 0
+      seen.set(key, n + 1)
+      const angle = n * 2.4
+      const offset = n === 0 ? 0 : 0.002 * Math.sqrt(n)
+      const lat = listing.latitude + offset * Math.cos(angle)
+      const lng = listing.longitude + offset * Math.sin(angle)
+
       const price = escapeHtml(listing.price)
 
       const priceIcon = L.divIcon({
@@ -126,10 +101,10 @@ export default function ListingsMap({ listings = [], city = 'Lyon' }) {
         `)
     })
 
-    // Centrer sur les annonces
-    const firstCity = listings[0]?.city
-    map.setView(CITY_COORDS[firstCity] || defaultCoords, 13)
-  }, [listings, city])
+    // Cadre la carte pour montrer toutes les annonces
+    const bounds = L.latLngBounds(located.map((l) => [l.latitude, l.longitude]))
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 })
+  }, [listings])
 
   return (
     <div

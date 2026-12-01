@@ -1,4 +1,5 @@
 import prisma from '../lib/prisma.js'
+import { geocodeCity } from '../lib/geocode.js'
 
 const LISTING_CARD_SELECT = {
   id: true,
@@ -7,6 +8,8 @@ const LISTING_CARD_SELECT = {
   type: true,
   city: true,
   postalCode: true,
+  latitude: true,
+  longitude: true,
   price: true,
   charges: true,
   availableDate: true,
@@ -67,9 +70,10 @@ export async function getListingById(id) {
 
 export async function createListing(data, userId) {
   const { title, description, type, city, postalCode, price, charges, availableDate } = data
+  const { latitude, longitude } = await geocodeCity(city, postalCode)
   return prisma.listing.create({
     data: {
-      title, description, type, city, postalCode,
+      title, description, type, city, postalCode, latitude, longitude,
       price: parseFloat(price),
       charges: charges ? parseFloat(charges) : null,
       availableDate: new Date(availableDate),
@@ -95,10 +99,11 @@ export async function updateListing(id, data, userId) {
   }
 
   const { title, description, type, city, postalCode, price, charges, availableDate } = data
+  const { latitude, longitude } = await geocodeCity(city, postalCode)
   return prisma.listing.update({
     where: { id },
     data: {
-      title, description, type, city, postalCode,
+      title, description, type, city, postalCode, latitude, longitude,
       price: parseFloat(price),
       charges: charges ? parseFloat(charges) : null,
       availableDate: new Date(availableDate)

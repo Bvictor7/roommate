@@ -15,6 +15,9 @@ vi.mock('@prisma/client', () => {
   return { PrismaClient }
 })
 
+const mockGeocode = vi.fn()
+vi.mock('../lib/geocode.js', () => ({ geocodeCity: mockGeocode }))
+
 const listingService = await import('../services/listing.service.js')
 
 const fakeListing = {
@@ -27,6 +30,8 @@ const fakeListing = {
 beforeEach(() => {
   vi.clearAllMocks()
   Object.values(mockListing).forEach(fn => fn.mockReset())
+  mockGeocode.mockReset()
+  mockGeocode.mockResolvedValue({ latitude: 48.8589, longitude: 2.3776 })
 })
 
 describe('listing.service — getListings', () => {
@@ -105,6 +110,41 @@ describe('listing.service — createListing', () => {
       })
     )
     expect(result).toHaveProperty('id')
+  })
+
+  it('enregistre les coordonnées géocodées de la ville', async () => {
+    mockListing.create.mockResolvedValue({ ...fakeListing, id: 'listing-3' })
+
+    await listingService.createListing({
+      title: 'Chambre test', type: 'chambre', city: 'Paris',
+      postalCode: '75011', price: 650, description: 'Description longue',
+      availableDate: new Date()
+    }, 'user-1')
+
+    expect(mockGeocode).toHaveBeenCalledWith('Paris', '75011')
+    expect(mockListing.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ latitude: 48.8589, longitude: 2.3776 })
+      })
+    )
+  })
+
+  it("crée l'annonce même si le géocodage échoue", async () => {
+    mockGeocode.mockResolvedValue({ latitude: null, longitude: null })
+    mockListing.create.mockResolvedValue({ ...fakeListing, id: 'listing-4' })
+
+    const result = await listingService.createListing({
+      title: 'Chambre test', type: 'chambre', city: 'Paris',
+      postalCode: '75011', price: 650, description: 'Description longue',
+      availableDate: new Date()
+    }, 'user-1')
+
+    expect(result).toHaveProperty('id')
+    expect(mockListing.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ latitude: null, longitude: null })
+      })
+    )
   })
 })
 

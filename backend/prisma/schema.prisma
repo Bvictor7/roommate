@@ -30,6 +30,8 @@ model Listing {
   type          String
   city          String
   postalCode    String
+  latitude      Float?
+  longitude     Float?
   price         Float
   charges       Float?
   availableDate DateTime

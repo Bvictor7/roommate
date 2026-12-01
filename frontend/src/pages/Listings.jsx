@@ -117,7 +117,7 @@ export default function Listings() {
 
         {/* Carte interactive */}
         <div style={{ margin: 'clamp(18px,3vw,28px) 0' }}>
-          <ListingsMap listings={listings} city={city} />
+          <ListingsMap listings={listings} />
         </div>
 
         <div style={{ height: 1, background: '#2A2723', margin: '0 0 clamp(18px,3vw,28px)' }} />
