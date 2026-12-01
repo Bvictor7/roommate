@@ -1,6 +1,7 @@
 name: CI — Tests RoomMate
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -64,5 +65,5 @@ jobs:
       - name: Deploy prod
         run: |
           echo "✅ Deploy prod approuvé et déployé"
-          echo "Frontend: https://roommate-cda.netlify.app"
+          echo "Frontend: https://roommate-app.fr"
           echo "Backend: https://roommate-y4n7.onrender.com"
