@@ -4,7 +4,7 @@
 ![Netlify](https://img.shields.io/badge/netlify-deployed-brightgreen)
 ![Docker](https://img.shields.io/badge/docker-distroless%20281MB-blue)
 ![License](https://img.shields.io/badge/license-ISC-blue)
-![Coverage](https://img.shields.io/badge/coverage-76.66%25-yellowgreen)
+![Coverage](https://img.shields.io/badge/coverage-82.64%25-yellowgreen)
 
 Plateforme de gestion de colocation : recherche d'annonces de logement partagé, puis gestion quotidienne de la colocation (colocataires, tâches, dépenses communes, liste de courses).
 
@@ -25,8 +25,8 @@ Plateforme de gestion de colocation : recherche d'annonces de logement partagé,
 | Frontend | React 19, Vite 6, React Router 7, Leaflet |
 | Backend | Node.js 22, Express 5, Prisma ORM |
 | Base de données | PostgreSQL 18 |
-| Auth | JWT (access + refresh) + OAuth Google (Passport.js) |
-| Vitest (26 tests), Playwright (11 E2E) — 37/37 
+| Auth | JWT (expiration 24 h) + OAuth Google (Passport.js) |
+| Tests | Vitest (28 tests), Playwright (11 E2E) — 39/39 |
 | CI/CD | GitHub Actions (5 jobs : Lint → Tests → Build → Staging → Prod) |
 | Conteneurisation | Docker distroless gcr.io/distroless/nodejs20-debian12 (281 MB) |
 | Monitoring | Grafana Cloud Synthetic, Sentry (frontend + backend), UptimeRobot |
@@ -82,10 +82,10 @@ npm run dev
 ## 🧪 Tests
 
 ```bash
-# Tests unitaires + API (15 + 16 = 31 tests)
+# Tests unitaires + API (28 tests)
 cd backend && npm test
 
-# Couverture de code (76.66%)
+# Couverture de code (82.64%)
 cd backend && npx vitest run --coverage src/test/
 
 # Tests E2E Playwright (11 tests)
@@ -98,11 +98,11 @@ cd frontend && npx playwright test --project=chromium
 | Suite | Résultat |
 |---|---|
 | Tests auth | 7/7 ✅ |
-| Tests listings | 8/8 ✅ |
+| Tests listings | 10/10 ✅ |
 | Tests admin | 5/5 ✅ |
 | Tests membres colocation | 6/6 ✅ |
 | Tests E2E | 11/11 ✅ |
-| Couverture totale | 76.66% ✅ |
+| Couverture totale | 82.64% ✅ |
 
 ---
 
@@ -133,7 +133,7 @@ Le deploy prod est protégé par un **GitHub Environment** avec reviewer obligat
 | HTTPS (Netlify + Render) | ✅ |
 | Helmet headers | ✅ |
 | Rate limiting (100 req/15 min) | ✅ |
-| JWT (access + refresh tokens) | ✅ |
+| JWT signé (expiration 24 h) | ✅ |
 | bcrypt (12 rounds) | ✅ |
 | Validation Zod | ✅ |
 | OWASP ZAP scan | 0 FAIL, 55 PASS ✅ |
@@ -151,7 +151,7 @@ Le deploy prod est protégé par un **GitHub Environment** avec reviewer obligat
 | Lighthouse Performance | 100/100 |
 | Lighthouse Accessibility | 96/100 |
 | Lighthouse Best Practices | 100/100 |
-| Couverture de code | 76.66% |
+| Couverture de code | 82.64% |
 | Tests passants | 42/42 |
 
 ---
@@ -198,7 +198,6 @@ Voir [`.env.example`](.env.example) pour la liste complète.
 |---|---|
 | `DATABASE_URL` | URL PostgreSQL (Internal Render) |
 | `JWT_SECRET` | Secret JWT access token |
-| `JWT_REFRESH_SECRET` | Secret JWT refresh token |
 | `GOOGLE_CLIENT_ID` | OAuth Google App |
 | `GOOGLE_CLIENT_SECRET` | OAuth Google App |
 | `FRONTEND_URL` | URL Netlify (CORS) |
