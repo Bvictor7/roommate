@@ -12,7 +12,7 @@ Frontend (React / Vite)          ← Netlify
 Backend (Node.js / Express)      ← Render
     │  Prisma Client
     ▼
-PostgreSQL                        ← Render (managed)
+PostgreSQL                        ← Neon (Francfort)
 ```
 
 ---
@@ -63,7 +63,7 @@ Les routes ne parlent jamais directement à Prisma.
 
 ### ADR-004 — Netlify + Render
 
-**Décision** : Netlify (frontend) + Render (backend + BDD).  
+**Décision** : Netlify (frontend) + Render (backend) + Neon (BDD).  
 **Alternatives** : Vercel (exclu par préférence), Railway (tier gratuit limité), VPS (trop de config pour MVP solo).  
 **Raison** : déploiement automatique sur push, gratuit, simple à configurer.
 
@@ -84,4 +84,4 @@ Les routes ne parlent jamais directement à Prisma.
 |---------|-----------|---------------|
 | Frontend | Netlify | Push sur `main` |
 | Backend | Render | Push sur `main` |
-| PostgreSQL | Render (managed) | Persistant |
+| PostgreSQL | Neon (Francfort) | Persistant |
