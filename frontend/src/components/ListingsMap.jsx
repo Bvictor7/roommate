@@ -1,24 +1,28 @@
 import { useEffect, useRef } from 'react'
 
-// Coordonnées par défaut selon la ville
+// Coordonnées par défaut selon la ville (clés en minuscules pour une recherche insensible à la casse)
 const CITY_COORDS = {
-  'Lyon': [45.7640, 4.8357],
-  'Paris': [48.8566, 2.3522],
-  'Toulouse': [43.6047, 1.4442],
-  'Marseille': [43.2965, 5.3698],
-  'Bordeaux': [44.8378, -0.5792],
-  'Nantes': [47.2184, -1.5536],
-  'Lille': [50.6292, 3.0573],
-  'Strasbourg': [48.5734, 7.7521],
+  lyon: [45.7640, 4.8357],
+  paris: [48.8566, 2.3522],
+  toulouse: [43.6047, 1.4442],
+  marseille: [43.2965, 5.3698],
+  bordeaux: [44.8378, -0.5792],
+  nantes: [47.2184, -1.5536],
+  lille: [50.6292, 3.0573],
+  strasbourg: [48.5734, 7.7521],
 }
 const FRANCE_CENTER = [46.2276, 2.2137]
+const FRANCE_ZOOM = 6
+const CITY_ZOOM = 13
+
+const getCityCoords = (name) => CITY_COORDS[String(name ?? '').trim().toLowerCase()]
 
 // Les popups Leaflet sont rendues en HTML : on échappe les données saisies par les utilisateurs
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]))
 
-export default function ListingsMap({ listings = [], city = 'Lyon' }) {
+export default function ListingsMap({ listings = [], city = '' }) {
   const mapRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const markersLayerRef = useRef(null)
@@ -30,12 +34,12 @@ export default function ListingsMap({ listings = [], city = 'Lyon' }) {
 
     const map = L.map(mapRef.current, {
       center: FRANCE_CENTER,
-      zoom: 13,
+      zoom: FRANCE_ZOOM,
       zoomControl: true,
     })
 
-    // Tuiles style vintage OpenStreetMap contributors
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    // Tuiles OpenStreetMap (URL sans sous-domaine, recommandée par OSM)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; <a href="https://openstreetmap.org/copyright/">OpenStreetMap contributors</a>',
       maxZoom: 18,
     }).addTo(map)
@@ -58,42 +62,46 @@ export default function ListingsMap({ listings = [], city = 'Lyon' }) {
     if (!L || !map || !layer) return
 
     layer.clearLayers()
-    const defaultCoords = CITY_COORDS[city] || FRANCE_CENTER
+    const filteredCityCoords = getCityCoords(city)
 
+    // Aucune annonce : vue sur la ville filtrée si connue, sinon toute la France
     if (listings.length === 0) {
-      // Icône custom style ticket
-      const customIcon = L.divIcon({
-        className: '',
-        html: `<div style="
-          background: #B4472C;
-          color: #F9F5EC;
-          font-family: 'DotGothic16', monospace;
-          font-size: 12px;
-          font-weight: bold;
-          padding: 4px 8px;
-          border: 2px solid #2A2723;
-          white-space: nowrap;
-          position: relative;
-          transform: rotate(-1deg);
-          box-shadow: 2px 2px 0 #2A2723;
-        ">📍</div>`,
-        iconSize: [30, 30],
-        iconAnchor: [15, 30],
-      })
-
-      // Marker de démo si pas d'annonces
-      L.marker(defaultCoords, { icon: customIcon })
-        .addTo(layer)
-        .bindPopup('Votre ville')
-      map.setView(defaultCoords, 13)
+      if (filteredCityCoords) {
+        const customIcon = L.divIcon({
+          className: '',
+          html: `<div style="
+            background: #B4472C;
+            color: #F9F5EC;
+            font-family: 'DotGothic16', monospace;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 4px 8px;
+            border: 2px solid #2A2723;
+            white-space: nowrap;
+            transform: rotate(-1deg);
+            box-shadow: 2px 2px 0 #2A2723;
+          ">📍</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 30],
+        })
+        L.marker(filteredCityCoords, { icon: customIcon })
+          .addTo(layer)
+          .bindPopup(escapeHtml(city))
+        map.setView(filteredCityCoords, CITY_ZOOM)
+      } else {
+        map.setView(FRANCE_CENTER, FRANCE_ZOOM)
+      }
       return
     }
 
+    const points = []
+
     listings.forEach((listing, i) => {
-      // Coordonnées approximatives basées sur la ville
-      const baseCoords = CITY_COORDS[listing.city] || defaultCoords
+      // Coordonnées approximatives basées sur la ville de l'annonce
+      const baseCoords = getCityCoords(listing.city) || filteredCityCoords || FRANCE_CENTER
       const lat = baseCoords[0] + (Math.random() - 0.5) * 0.02
       const lng = baseCoords[1] + (Math.random() - 0.5) * 0.02
+      points.push([lat, lng])
       const price = escapeHtml(listing.price)
 
       const priceIcon = L.divIcon({
@@ -126,9 +134,8 @@ export default function ListingsMap({ listings = [], city = 'Lyon' }) {
         `)
     })
 
-    // Centrer sur les annonces
-    const firstCity = listings[0]?.city
-    map.setView(CITY_COORDS[firstCity] || defaultCoords, 13)
+    // Cadre la vue pour afficher toutes les annonces (plusieurs villes possibles)
+    map.fitBounds(points, { padding: [40, 40], maxZoom: CITY_ZOOM })
   }, [listings, city])
 
   return (
