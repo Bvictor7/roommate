@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-const BASE_URL = 'https://roommate-cda.netlify.app'
+const BASE_URL = 'https://roommate-app.fr'
 const timestamp = Date.now()
 const testEmail = `e2e_${timestamp}@test.com`
 const testPassword = 'password123'
